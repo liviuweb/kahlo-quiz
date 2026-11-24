@@ -20,7 +20,7 @@
   --paper: #f2eee6; --card: #fffaf2; --ink: #1d2433; --muted: #6c675e; --line: #d8cfbe;
   --accent: #2b5ea7; --accent-d: #1d4479; --accent-soft: #dce7f6; --red: #c8553d; --gold: #e3a33b;
   --ok: #3e8e5a; --ok-soft: #dff0e3; --bad: #c0392b; --bad-soft: #f8dcd6;
-  --w-green: #4d9a5f; --w-yellow: #d9a93a; --w-grey: #8b8a86;
+  --violet: #7a5ba6; --w-green: #4d9a5f; --w-yellow: #d9a93a; --w-grey: #8b8a86;
   --f-display: 'Fraunces', Georgia, 'Times New Roman', serif;
   --f-ui: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --r: 16px; color-scheme: light;
@@ -76,6 +76,28 @@ button { cursor: pointer; }
 .game.done { background: #f5f8f2; }
 .game .go { display: inline-block; margin-top: 8px; font-weight: 700; color: var(--accent); }
 .game.done .go { color: var(--ok); }
+
+/* Tage zum Nachspielen */
+.dayhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dayhead h2 { margin-bottom: 6px; }
+.days { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; margin: 0 -4px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.day { flex: none; width: 60px; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 6px 4px 7px; text-align: center; display: grid; gap: 1px; scroll-snap-align: start; }
+.day b { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.day span { font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+.day[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.day[aria-pressed="true"] b { color: #cfd6e4; }
+.day .dots { display: flex; gap: 3px; justify-content: center; margin-top: 3px; }
+.day .dots u { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .45; }
+.day .dots u.na { opacity: .12; }
+.day .dots u.on { opacity: 1; border-color: transparent; }
+.day .dots u.n.on { background: var(--accent); } .day .dots u.k.on { background: var(--violet); } .day .dots u.w.on { background: var(--w-green); }
+.day[aria-pressed="true"] .dots u.on { box-shadow: 0 0 0 1.5px #fff; }
+.game.k .gi { background: var(--violet); color: #fff; }
+.game.na { opacity: .72; }
+.game.na .gi { background: var(--line); color: var(--muted); }
+.late-note { background: #f3ecdf; border: 1px dashed var(--line); border-radius: 12px; padding: 8px 10px; font-size: 14px; margin: 0 0 10px; }
+.board .late { color: var(--muted); font-size: 11.5px; font-weight: 600; margin-left: 4px; }
+.bar-day { font: 600 14px/1 var(--f-ui); color: var(--muted); margin-left: 6px; }
 
 /* Bestenliste */
 .board { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
@@ -187,7 +209,7 @@ button { cursor: pointer; }
 </div>
 <noscript>Diese Seite braucht JavaScript.</noscript>
 <script src="woerter.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 <script>
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
