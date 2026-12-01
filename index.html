@@ -164,6 +164,8 @@ button { cursor: pointer; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 .wc { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 8px; background: #fff; font: 800 clamp(22px, 7vw, 30px)/1 var(--f-ui); text-transform: uppercase; }
 .wc.filled { border-color: var(--muted); animation: pop .12s; }
+.wc.in { cursor: pointer; }
+.wc.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), inset 0 -4px 0 var(--accent); }
 @keyframes pop { 50% { transform: scale(1.08); } }
 .wc.g, .wc.y, .wc.x { color: #fff; border-color: transparent; animation: flip .45s both; animation-delay: calc(var(--i) * 110ms); }
 .wc.g { background: var(--w-green); } .wc.y { background: var(--w-yellow); } .wc.x { background: var(--w-grey); }
@@ -209,7 +211,7 @@ button { cursor: pointer; }
 </div>
 <noscript>Diese Seite braucht JavaScript.</noscript>
 <script src="woerter.js?v=1"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 <script>
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>

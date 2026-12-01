@@ -427,7 +427,15 @@
   /* ---------- Wordle ---------- */
   var KB = ['qwertzuiopü', 'asdfghjklöä', '>yxcvbnm<'];
   var W = null;
-  function wState(day) { return ls.get('ws.' + day) || { day: day, guesses: [], cur: '', t0: 0, ms: 0, done: false }; }
+  function wState(day) {
+    var st = ls.get('ws.' + day) || { day: day, guesses: [], cur: [], t0: 0, ms: 0, done: false };
+    // Aktuelle Zeile: fünf Felder (leer = ''), dazu die Cursor-Position. Ältere Stände speicherten einen String.
+    var c = typeof st.cur === 'string' ? Array.from(st.cur) : Array.isArray(st.cur) ? st.cur.slice(0, 5) : [];
+    while (c.length < 5) c.push('');
+    st.cur = c;
+    if (typeof st.pos !== 'number' || st.pos < 0 || st.pos > 4) { var f = c.indexOf(''); st.pos = f < 0 ? 4 : f; }
+    return st;
+  }
   function openWordle(day) {
     var d = myDone('wordle', day);
     if (!d && needMe()) return;
@@ -449,7 +457,7 @@
     for (var r = 0; r < W_TRIES; r++) {
       var g = W.guesses[r], cells = '';
       if (g) { var e = evaluate(g, W.word); Array.from(g).forEach(function (c, i) { cells += '<div class="wc ' + e[i] + (still || r < W.guesses.length - 1 ? ' st' : '') + '" style="--i:' + i + '">' + esc(c) + '</div>'; }); }
-      else if (r === W.guesses.length && !W.done) { var cur = Array.from(W.cur); for (var i = 0; i < 5; i++) cells += '<div class="wc ' + (cur[i] ? 'filled' : '') + '">' + esc(cur[i] || '') + '</div>'; }
+      else if (r === W.guesses.length && !W.done) { for (var i = 0; i < 5; i++) cells += '<div class="wc in' + (W.cur[i] ? ' filled' : '') + (i === W.pos ? ' cur' : '') + '" data-c="' + i + '" role="button" aria-label="Feld ' + (i + 1) + '">' + esc(W.cur[i] || '') + '</div>'; }
       else for (var j = 0; j < 5; j++) cells += '<div class="wc"></div>';
       rows += '<div class="wrow" data-r="' + r + '">' + cells + '</div>';
     }
@@ -465,23 +473,38 @@
   }
   function wordleType(k) {
     if (!W || W.done || App.view !== 'wordle' || App.modal) return;
-    if (k === 'back') { W.cur = Array.from(W.cur).slice(0, -1).join(''); return paintCur(); }
     if (k === 'enter') return wordleSubmit();
-    if (!/^[a-zäöü]$/.test(k) || Array.from(W.cur).length >= 5) return;
+    if (k === 'left') { W.pos = Math.max(0, W.pos - 1); return paintCur(); }
+    if (k === 'right') { W.pos = Math.min(4, W.pos + 1); return paintCur(); }
+    if (k === 'del') { W.cur[W.pos] = ''; return paintCur(); }
+    if (k === 'back') {
+      // Steht der Cursor auf einem Buchstaben, wird der gelöscht; sonst der davor.
+      if (!W.cur[W.pos] && W.pos > 0) W.pos--;
+      W.cur[W.pos] = ''; return paintCur();
+    }
+    if (!/^[a-zäöü]$/.test(k)) return;
     if (!W.t0) { W.t0 = Date.now(); ls.set('ws.' + W.day, W); }
-    W.cur += k; paintCur();
+    W.cur[W.pos] = k;
+    // Weiter zum nächsten freien Feld rechts davon, sonst zum ersten freien von vorne, sonst einfach eins weiter.
+    var next = -1;
+    for (var i = 1; i < 5; i++) { var j = (W.pos + i) % 5; if (!W.cur[j]) { next = j; break; } }
+    W.pos = next >= 0 ? next : Math.min(4, W.pos + 1);
+    paintCur();
+  }
+  function wordleCursor(i) {
+    if (!W || W.done || App.view !== 'wordle' || App.modal) return;
+    W.pos = Math.max(0, Math.min(4, i)); paintCur();
   }
   function paintCur() {
     var row = $('.wrow[data-r="' + W.guesses.length + '"]'); if (!row) return;
-    var cur = Array.from(W.cur);
-    $$('.wc', row).forEach(function (c, i) { c.textContent = cur[i] || ''; c.classList.toggle('filled', !!cur[i]); });
+    $$('.wc', row).forEach(function (c, i) { c.textContent = W.cur[i] || ''; c.classList.toggle('filled', !!W.cur[i]); c.classList.toggle('cur', i === W.pos); });
   }
   function shake(msg) { toast(msg); var row = $('.wrow[data-r="' + W.guesses.length + '"]'); if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); } }
   function wordleSubmit() {
-    var g = W.cur;
-    if (Array.from(g).length < 5) return shake('Zu kurz, fünf Buchstaben bitte.');
+    var g = W.cur.join('');
+    if (W.cur.indexOf('') >= 0) return shake('Zu kurz, fünf Buchstaben bitte.');
     if (!words().ok.has(g)) return shake('Kenne ich nicht.');
-    W.guesses.push(g); W.cur = '';
+    W.guesses.push(g); W.cur = ['', '', '', '', '']; W.pos = 0;
     var won = g === W.word, end = won || W.guesses.length >= W_TRIES;
     if (end) { W.done = true; W.ms = Date.now() - (W.t0 || Date.now()); }
     ls.set('ws.' + W.day, W);
@@ -515,7 +538,7 @@
         '<div class="row">' + ((r.rows || []).length ? '<button class="btn" data-a="share">Teilen</button>' : '') + '<button class="btn pri" data-a="home">Startseite</button></div>';
     } else if (M.k === 'wrules' || M.k === 'rules') {
       h = (M.k === 'rules' ? '<h2>Zwei Quizze am Tag</h2><ul class="rules"><li>Jeden Morgen um 6 Uhr gibt es zwei neue Quizze: 10 Fragen zu den Nachrichten der letzten Tage und 10 Fragen zum Allgemeinwissen. Alle bekommen dieselben Fragen in derselben Reihenfolge.</li><li>Keine Frage kommt an einem anderen Tag noch einmal.</li><li>Pro Frage vier Antworten, eine stimmt. Nach jeder Antwort gibt es eine kurze Erklärung.</li><li>Gewertet werden die richtigen Antworten. Bei Gleichstand gewinnt, wer weniger Zeit gebraucht hat. Die Zeit läuft nur, solange eine Frage offen ist.</li><li>Jedes Quiz wird je Tag getrennt gewertet.</li></ul>' : '') +
-        '<h2>Wordle des Tages</h2><ul class="rules"><li>Errate das Wort mit fünf Buchstaben in höchstens sechs Versuchen. Jeder Versuch muss ein echtes Wort sein.</li><li><span class="swatches"><i style="background:var(--w-green)"></i></span> Buchstabe stimmt und steht an der richtigen Stelle.</li><li><span class="swatches"><i style="background:var(--w-yellow)"></i></span> Buchstabe kommt vor, aber an anderer Stelle.</li><li><span class="swatches"><i style="background:var(--w-grey)"></i></span> Buchstabe kommt nicht (mehr) vor.</li><li>Ä, Ö und Ü sind eigene Buchstaben. ß gibt es nicht, dafür steht ss.</li><li>Wenigste Versuche gewinnt den Tag, bei Gleichstand die schnellere Zeit (ab dem ersten Buchstaben).</li></ul>' +
+        '<h2>Wordle des Tages</h2><ul class="rules"><li>Errate das Wort mit fünf Buchstaben in höchstens sechs Versuchen. Jeder Versuch muss ein echtes Wort sein.</li><li><span class="swatches"><i style="background:var(--w-green)"></i></span> Buchstabe stimmt und steht an der richtigen Stelle.</li><li><span class="swatches"><i style="background:var(--w-yellow)"></i></span> Buchstabe kommt vor, aber an anderer Stelle.</li><li><span class="swatches"><i style="background:var(--w-grey)"></i></span> Buchstabe kommt nicht (mehr) vor.</li><li>Tippe auf ein Feld der aktuellen Zeile, um dort einen Buchstaben einzutragen oder zu ändern. Die Eingabe springt danach zum nächsten freien Feld.</li><li>Ä, Ö und Ü sind eigene Buchstaben. ß gibt es nicht, dafür steht ss.</li><li>Wenigste Versuche gewinnt den Tag, bei Gleichstand die schnellere Zeit (ab dem ersten Buchstaben).</li></ul>' +
         '<h2>Nachspielen</h2><ul class="rules"><li>Ein neuer Tag beginnt um 6 Uhr. Wer vorher spielt, spielt noch den Vortag.</li><li>Die letzten 30 Tage kann man nachspielen: oben einen Tag antippen. Das Ergebnis zählt für diesen Tag und wird als „nachgespielt“ markiert.</li><li>Jedes Quiz und jedes Wort spielt man nur einmal.</li></ul>' +
         '<h2>Offline</h2><ul class="rules"><li>Einmal mit Internet geöffnet, läuft die App auch ohne. Das Wordle geht immer, ein Quiz, sobald es einmal geladen wurde.</li><li>Ergebnisse warten auf dem Handy und gehen an KahloGames, sobald wieder Internet da ist.</li></ul>' +
         '<div class="row"><button class="btn pri" data-a="close">Alles klar</button></div>';
@@ -531,6 +554,7 @@
     window.scrollTo(0, 0);
   }
   document.addEventListener('click', function (e) {
+    var wc = e.target.closest('.wc[data-c]'); if (wc) { wordleCursor(+wc.dataset.c); return; }
     var b = e.target.closest('[data-a],[data-k]'); if (!b) return;
     if (b.dataset.k && !b.dataset.a) { wordleType(b.dataset.k); return; }
     var a = b.dataset.a;
@@ -563,7 +587,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (App.view === 'wordle') {
-      var k = e.key === 'Enter' ? 'enter' : e.key === 'Backspace' ? 'back' : e.key.length === 1 ? e.key.toLowerCase() : '';
+      var k = e.key === 'Enter' ? 'enter' : e.key === 'Backspace' ? 'back' : e.key === 'Delete' ? 'del' : e.key === 'ArrowLeft' ? 'left' : e.key === 'ArrowRight' ? 'right' : e.key.length === 1 ? e.key.toLowerCase() : '';
       if (k === 'ß') k = '';
       if (k) { e.preventDefault(); wordleType(k); }
     } else if (App.view === 'quiz' && /^[1-4abcd]$/i.test(e.key) && $('.ans:not(:disabled)')) {
