@@ -8,7 +8,7 @@ Zwei Quizze am Tag (Nachrichten und Allgemeinwissen) und ein Wordle für KahloGa
 - **Allgemeinwissen:** jeden Tag 10 neue Fragen, gleiche Regeln, eigene Tageswertung.
 - **Keine Wiederholungen:** `kodieren.py` speichert ein Quiz nur, wenn keine Frage einer Frage von einem anderen Tag (oder aus `vorrat.json`) gleicht.
 - **Nachspielen:** Oben auf der Startseite einen der letzten 30 Tage antippen. Nachgespielte Ergebnisse zählen für diesen Tag und kommen in KahloGames mit `late: true` und `playedAt` an. Jedes Quiz und jedes Wort spielt man einmal.
-- **Wordle des Tages:** Ein deutsches Wort mit fünf Buchstaben, sechs Versuche, Ä/Ö/Ü als eigene Buchstaben. Jeder Versuch muss ein echtes Wort sein (knapp 7.000 Wörter). Ergebnis zum Teilen als Kästchen-Raster.
+- **Wordle des Tages:** Ein deutsches Wort mit fünf Buchstaben, sechs Versuche. Seit dem 2.12.2026 ohne Umlaute (keine Lösungswörter mit Ä/Ö/Ü, Tastatur ohne Ä/Ö/Ü); ältere Tage zum Nachspielen bleiben unverändert. Jeder Versuch muss ein echtes Wort sein (knapp 7.000 Wörter). Ergebnis zum Teilen als Kästchen-Raster.
 - **Bestenliste des Tages** aus KahloGames auf der Startseite. Sie bleibt verdeckt, bis man selbst gespielt hat.
 - **Meine Statistik:** gespielte Quizze, Ø richtig, Tage am Stück; Wordle-Quote, Serie und Verteilung der Versuche.
 - **Reserve:** Fehlt das Allgemeinwissen von heute, kommen 10 Fragen aus `vorrat.json`, der Reihe nach, damit sich nichts sofort wiederholt. Fehlt das Nachrichtenquiz, steht dort „kommt um 6 Uhr“.

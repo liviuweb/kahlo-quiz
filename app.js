@@ -205,7 +205,19 @@
     if (!SOL) { SOL = unxor(window.KW.sol, 'kahlo-wort').split(' '); OK = new Set(window.KW.ok.split(' ')); SOL.forEach(function (w) { OK.add(w); }); }
     return { sol: SOL, ok: OK };
   }
-  function wordOf(day) { var s = words().sol, i = dayNum(day) - dayNum(window.KW.start); return s[((i % s.length) + s.length) % s.length]; }
+  // Ab NO_UML gibt es keine Wörter mit Ä/Ö/Ü mehr (wie beim Spiegel-Wordle). Frühere Tage bleiben, wie sie waren.
+  var NO_UML = '2026-12-02', UML = /[äöü]/;
+  var noUml = function (day) { return day >= NO_UML; };
+  function wordOf(day) {
+    var s = words().sol, n = s.length, at = function (i) { return s[((i % n) + n) % n]; };
+    var i = dayNum(day) - dayNum(window.KW.start);
+    if (!noUml(day)) return at(i);
+    // Ab dem Stichtag der Reihe nach weiter, Wörter mit Umlaut werden übersprungen.
+    var j = dayNum(NO_UML) - dayNum(window.KW.start), left = dayNum(day) - dayNum(NO_UML);
+    while (UML.test(at(j))) j++;
+    while (left > 0) { j++; if (!UML.test(at(j))) left--; }
+    return at(j);
+  }
   function evaluate(guess, sol) {
     var g = Array.from(guess), s = Array.from(sol), res = ['x', 'x', 'x', 'x', 'x'], left = {};
     for (var i = 0; i < 5; i++) { if (g[i] === s[i]) res[i] = 'g'; else left[s[i]] = (left[s[i]] || 0) + 1; }
@@ -426,6 +438,7 @@
 
   /* ---------- Wordle ---------- */
   var KB = ['qwertzuiopü', 'asdfghjklöä', '>yxcvbnm<'];
+  var kbRows = function (day) { return noUml(day) ? KB.map(function (r) { return r.replace(/[äöü]/g, ''); }) : KB; };
   var W = null;
   function wState(day) {
     var st = ls.get('ws.' + day) || { day: day, guesses: [], cur: [], t0: 0, ms: 0, done: false };
@@ -461,7 +474,7 @@
       else for (var j = 0; j < 5; j++) cells += '<div class="wc"></div>';
       rows += '<div class="wrow" data-r="' + r + '">' + cells + '</div>';
     }
-    var kb = KB.map(function (row) { return '<div class="kr">' + Array.from(row).map(function (c) {
+    var kb = kbRows(W.day).map(function (row) { return '<div class="kr">' + Array.from(row).map(function (c) {
       if (c === '>') return '<button class="key wide" data-k="enter">Enter</button>';
       if (c === '<') return '<button class="key wide" data-k="back" aria-label="Löschen">⌫</button>';
       return '<button class="key ' + (ks[c] || '') + '" data-k="' + c + '">' + c + '</button>';
@@ -482,7 +495,7 @@
       if (!W.cur[W.pos] && W.pos > 0) W.pos--;
       W.cur[W.pos] = ''; return paintCur();
     }
-    if (!/^[a-zäöü]$/.test(k)) return;
+    if (!/^[a-zäöü]$/.test(k) || (noUml(W.day) && UML.test(k))) return;
     if (!W.t0) { W.t0 = Date.now(); ls.set('ws.' + W.day, W); }
     W.cur[W.pos] = k;
     // Weiter zum nächsten freien Feld rechts davon, sonst zum ersten freien von vorne, sonst einfach eins weiter.
@@ -538,7 +551,7 @@
         '<div class="row">' + ((r.rows || []).length ? '<button class="btn" data-a="share">Teilen</button>' : '') + '<button class="btn pri" data-a="home">Startseite</button></div>';
     } else if (M.k === 'wrules' || M.k === 'rules') {
       h = (M.k === 'rules' ? '<h2>Zwei Quizze am Tag</h2><ul class="rules"><li>Jeden Morgen um 6 Uhr gibt es zwei neue Quizze: 10 Fragen zu den Nachrichten der letzten Tage und 10 Fragen zum Allgemeinwissen. Alle bekommen dieselben Fragen in derselben Reihenfolge.</li><li>Keine Frage kommt an einem anderen Tag noch einmal.</li><li>Pro Frage vier Antworten, eine stimmt. Nach jeder Antwort gibt es eine kurze Erklärung.</li><li>Gewertet werden die richtigen Antworten. Bei Gleichstand gewinnt, wer weniger Zeit gebraucht hat. Die Zeit läuft nur, solange eine Frage offen ist.</li><li>Jedes Quiz wird je Tag getrennt gewertet.</li></ul>' : '') +
-        '<h2>Wordle des Tages</h2><ul class="rules"><li>Errate das Wort mit fünf Buchstaben in höchstens sechs Versuchen. Jeder Versuch muss ein echtes Wort sein.</li><li><span class="swatches"><i style="background:var(--w-green)"></i></span> Buchstabe stimmt und steht an der richtigen Stelle.</li><li><span class="swatches"><i style="background:var(--w-yellow)"></i></span> Buchstabe kommt vor, aber an anderer Stelle.</li><li><span class="swatches"><i style="background:var(--w-grey)"></i></span> Buchstabe kommt nicht (mehr) vor.</li><li>Tippe auf ein Feld der aktuellen Zeile, um dort einen Buchstaben einzutragen oder zu ändern. Die Eingabe springt danach zum nächsten freien Feld.</li><li>Ä, Ö und Ü sind eigene Buchstaben. ß gibt es nicht, dafür steht ss.</li><li>Wenigste Versuche gewinnt den Tag, bei Gleichstand die schnellere Zeit (ab dem ersten Buchstaben).</li></ul>' +
+        '<h2>Wordle des Tages</h2><ul class="rules"><li>Errate das Wort mit fünf Buchstaben in höchstens sechs Versuchen. Jeder Versuch muss ein echtes Wort sein.</li><li><span class="swatches"><i style="background:var(--w-green)"></i></span> Buchstabe stimmt und steht an der richtigen Stelle.</li><li><span class="swatches"><i style="background:var(--w-yellow)"></i></span> Buchstabe kommt vor, aber an anderer Stelle.</li><li><span class="swatches"><i style="background:var(--w-grey)"></i></span> Buchstabe kommt nicht (mehr) vor.</li><li>Tippe auf ein Feld der aktuellen Zeile, um dort einen Buchstaben einzutragen oder zu ändern. Die Eingabe springt danach zum nächsten freien Feld.</li><li>Seit dem 2. Dezember 2026 kommen keine Umlaute mehr vor, die Tastatur hat deshalb kein Ä, Ö und Ü (beim Nachspielen älterer Tage sind sie noch da). ß gibt es nicht, dafür steht ss.</li><li>Wenigste Versuche gewinnt den Tag, bei Gleichstand die schnellere Zeit (ab dem ersten Buchstaben).</li></ul>' +
         '<h2>Nachspielen</h2><ul class="rules"><li>Ein neuer Tag beginnt um 6 Uhr. Wer vorher spielt, spielt noch den Vortag.</li><li>Die letzten 30 Tage kann man nachspielen: oben einen Tag antippen. Das Ergebnis zählt für diesen Tag und wird als „nachgespielt“ markiert.</li><li>Jedes Quiz und jedes Wort spielt man nur einmal.</li></ul>' +
         '<h2>Offline</h2><ul class="rules"><li>Einmal mit Internet geöffnet, läuft die App auch ohne. Das Wordle geht immer, ein Quiz, sobald es einmal geladen wurde.</li><li>Ergebnisse warten auf dem Handy und gehen an KahloGames, sobald wieder Internet da ist.</li></ul>' +
         '<div class="row"><button class="btn pri" data-a="close">Alles klar</button></div>';
