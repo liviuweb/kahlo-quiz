@@ -465,6 +465,26 @@
     W.guesses.forEach(function (g) { var e = evaluate(g, W.word); Array.from(g).forEach(function (c, i) { var v = e[i], o = st[c]; if (v === 'g' || (v === 'y' && o !== 'g') || (v === 'x' && !o)) st[c] = v; }); });
     return st;
   }
+  // Ab SPLIT zeigt die Tastatur doppelte Buchstaben: Sobald ein Buchstabe als vorhanden erkannt ist, wird seine Taste
+  // in so viele Teile geteilt, wie er im Wort vorkommt – grün für jede schon gefundene Stelle, gelb für jede noch offene.
+  var SPLIT = '2026-12-04';
+  function keyStyle(c) {
+    if (W.day < SPLIT) return '';
+    var s = Array.from(W.word), n = 0, found = 0, seen = false;
+    s.forEach(function (x, i) {
+      if (x !== c) return; n++;
+      if (W.guesses.some(function (g) { return Array.from(g)[i] === c; })) found++;
+    });
+    W.guesses.forEach(function (g) { if (g.indexOf(c) >= 0) seen = true; });
+    if (n < 2 || !seen) return '';
+    var parts = [], w = 100 / n;
+    for (var k = 0; k < n; k++) {
+      var col = k < found ? 'var(--w-green)' : 'var(--w-yellow)', a = (k * w).toFixed(2), b = ((k + 1) * w).toFixed(2);
+      parts.push(col + ' ' + a + '%', col + ' ' + b + '%');
+      if (k < n - 1) parts.push('rgba(255,255,255,.85) ' + b + '%', 'rgba(255,255,255,.85) calc(' + b + '% + 2px)');
+    }
+    return ' style="background:linear-gradient(90deg,' + parts.join(',') + ')" aria-label="' + c + ', ' + n + ' Mal im Wort"';
+  }
   function renderWordle(still) {
     var rows = '', ks = wordleKeys(), late = W.day !== todayStr();
     for (var r = 0; r < W_TRIES; r++) {
@@ -477,7 +497,7 @@
     var kb = kbRows(W.day).map(function (row) { return '<div class="kr">' + Array.from(row).map(function (c) {
       if (c === '>') return '<button class="key wide" data-k="enter">Enter</button>';
       if (c === '<') return '<button class="key wide" data-k="back" aria-label="Löschen">⌫</button>';
-      return '<button class="key ' + (ks[c] || '') + '" data-k="' + c + '">' + c + '</button>';
+      return '<button class="key ' + (ks[c] || '') + '" data-k="' + c + '"' + keyStyle(c) + '>' + c + '</button>';
     }).join('') + '</div>'; }).join('');
     $('#app').innerHTML = '<main class="page wordle">' + barHtml('Wordle' + (late ? ' <small class="bar-day">' + esc(fmtDate(W.day)) + '</small>' : ''), '<button class="icon" data-a="wrules" aria-label="Regeln">?</button>') +
       (late && !W.done ? '<p class="late-note">Du spielst das Wort vom ' + esc(fmtDate(W.day)) + ' nach. Es zählt für diesen Tag und wird als „nachgespielt“ markiert.</p>' : '') +
@@ -551,7 +571,7 @@
         '<div class="row">' + ((r.rows || []).length ? '<button class="btn" data-a="share">Teilen</button>' : '') + '<button class="btn pri" data-a="home">Startseite</button></div>';
     } else if (M.k === 'wrules' || M.k === 'rules') {
       h = (M.k === 'rules' ? '<h2>Zwei Quizze am Tag</h2><ul class="rules"><li>Jeden Morgen um 6 Uhr gibt es zwei neue Quizze: 10 Fragen zu den Nachrichten der letzten Tage und 10 Fragen zum Allgemeinwissen. Alle bekommen dieselben Fragen in derselben Reihenfolge.</li><li>Keine Frage kommt an einem anderen Tag noch einmal.</li><li>Pro Frage vier Antworten, eine stimmt. Nach jeder Antwort gibt es eine kurze Erklärung.</li><li>Gewertet werden die richtigen Antworten. Bei Gleichstand gewinnt, wer weniger Zeit gebraucht hat. Die Zeit läuft nur, solange eine Frage offen ist.</li><li>Jedes Quiz wird je Tag getrennt gewertet.</li></ul>' : '') +
-        '<h2>Wordle des Tages</h2><ul class="rules"><li>Errate das Wort mit fünf Buchstaben in höchstens sechs Versuchen. Jeder Versuch muss ein echtes Wort sein.</li><li><span class="swatches"><i style="background:var(--w-green)"></i></span> Buchstabe stimmt und steht an der richtigen Stelle.</li><li><span class="swatches"><i style="background:var(--w-yellow)"></i></span> Buchstabe kommt vor, aber an anderer Stelle.</li><li><span class="swatches"><i style="background:var(--w-grey)"></i></span> Buchstabe kommt nicht (mehr) vor.</li><li>Tippe auf ein Feld der aktuellen Zeile, um dort einen Buchstaben einzutragen oder zu ändern. Die Eingabe springt danach zum nächsten freien Feld.</li><li>Seit dem 2. Dezember 2026 kommen keine Umlaute mehr vor, die Tastatur hat deshalb kein Ä, Ö und Ü (beim Nachspielen älterer Tage sind sie noch da). ß gibt es nicht, dafür steht ss.</li><li>Wenigste Versuche gewinnt den Tag, bei Gleichstand die schnellere Zeit (ab dem ersten Buchstaben).</li></ul>' +
+        '<h2>Wordle des Tages</h2><ul class="rules"><li>Errate das Wort mit fünf Buchstaben in höchstens sechs Versuchen. Jeder Versuch muss ein echtes Wort sein.</li><li><span class="swatches"><i style="background:var(--w-green)"></i></span> Buchstabe stimmt und steht an der richtigen Stelle.</li><li><span class="swatches"><i style="background:var(--w-yellow)"></i></span> Buchstabe kommt vor, aber an anderer Stelle.</li><li><span class="swatches"><i style="background:var(--w-grey)"></i></span> Buchstabe kommt nicht (mehr) vor.</li><li>Kommt ein Buchstabe mehrmals im Wort vor, ist seine Taste geteilt, sobald du ihn einmal eingegeben hast: ein Teil pro Vorkommen, grün für jede schon gefundene Stelle, gelb für jede noch offene (gilt ab dem 4. Dezember 2026).</li><li>Tippe auf ein Feld der aktuellen Zeile, um dort einen Buchstaben einzutragen oder zu ändern. Die Eingabe springt danach zum nächsten freien Feld.</li><li>Seit dem 2. Dezember 2026 kommen keine Umlaute mehr vor, die Tastatur hat deshalb kein Ä, Ö und Ü (beim Nachspielen älterer Tage sind sie noch da). ß gibt es nicht, dafür steht ss.</li><li>Wenigste Versuche gewinnt den Tag, bei Gleichstand die schnellere Zeit (ab dem ersten Buchstaben).</li></ul>' +
         '<h2>Nachspielen</h2><ul class="rules"><li>Ein neuer Tag beginnt um 6 Uhr. Wer vorher spielt, spielt noch den Vortag.</li><li>Die letzten 30 Tage kann man nachspielen: oben einen Tag antippen. Das Ergebnis zählt für diesen Tag und wird als „nachgespielt“ markiert.</li><li>Jedes Quiz und jedes Wort spielt man nur einmal.</li></ul>' +
         '<h2>Offline</h2><ul class="rules"><li>Einmal mit Internet geöffnet, läuft die App auch ohne. Das Wordle geht immer, ein Quiz, sobald es einmal geladen wurde.</li><li>Ergebnisse warten auf dem Handy und gehen an KahloGames, sobald wieder Internet da ist.</li></ul>' +
         '<div class="row"><button class="btn pri" data-a="close">Alles klar</button></div>';
