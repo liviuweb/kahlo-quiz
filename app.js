@@ -286,10 +286,13 @@
   }
   function renderDays() { var el = $('#days'); if (el) el.innerHTML = daysHtml(); }
 
+  // Link zurück zur Punkteverwaltung
+  var kgBack = function (g) { return '<a class="kgback" href="https://liviuweb.github.io/kahlogames/#/g/' + g + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zur Punkteverwaltung</a>'; };
+
   function home() {
     App.view = 'home'; stopTimer();
     var t = todayStr(), day = curDay(), me = App.me, players = App.players, late = day !== t;
-    $('#app').innerHTML = '<main class="page home">' +
+    $('#app').innerHTML = '<main class="page home">' + kgBack('quiz') +
       '<header class="hero"><div class="logo">?</div><div><h1>Kahlo<span>Quiz</span></h1><p>Zwei Quizze und ein Wort. Jeden Tag ab 6 Uhr.</p></div></header>' +
       '<div id="status">' + statusLine() + '</div>' +
       '<section class="card who"><label for="me">Ich bin</label>' +
@@ -427,7 +430,7 @@
       '<section class="card score"><span class="tag">' + esc(fmtDate(r.daily)) + (r.late ? ' · nachgespielt' : '') + '</span><h2>' + msg + '</h2><p class="big">' + r.score + '<small> / ' + of + '</small></p><p>' + fmtTime(r.seconds) + (p && p.n > 1 ? ' · Platz ' + p.p + ' von ' + p.n + ' in KahloGames' : '') + '</p>' +
       (o.rec ? '<p class="rec">Neue Bestzeit für 10 von 10!</p>' : '') +
       '<p class="hint" data-sync-id="' + esc(r.id) + '">' + (r.synced ? 'In KahloGames eingetragen.' : online() ? 'Wird in KahloGames eingetragen …' : 'Offline gespielt: Das Ergebnis wird übertragen, sobald du wieder Internet hast.') + '</p>' +
-      '<div class="row"><button class="btn" data-a="home">Startseite</button>' + next + '</div></section>' +
+      '<div class="row"><button class="btn" data-a="home">Startseite</button>' + next + '</div>' + kgBack('quiz') + '</section>' +
       (q && r.answers ? '<section class="card"><h2>Die Antworten</h2><ol class="review">' + q.fragen.map(function (x, i) {
         var a = st && st.answers[i], ok = r.answers[i];
         return '<li><span class="m ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✓' : '✕') + '</span><div>' + esc(x.f) + '<small>' + (ok ? '' : (a ? 'Deine Antwort: ' + esc(x.a[a.k]) + ' · ' : '')) + 'Richtig: <b>' + esc(x.a[x.r]) + '</b></small><small>' + esc(x.info) + '</small></div></li>';
@@ -568,7 +571,7 @@
         (p && p.n > 1 ? '<p>Platz ' + p.p + ' von ' + p.n + ' in KahloGames</p>' : '') +
         ((r.rows || []).length ? '<div class="share">' + esc(shareText(r).split('\n').slice(1).join('\n')) + '</div>' : '') +
         '<p class="hint"><span data-sync-id="' + esc(r.id) + '">' + (r.synced ? 'In KahloGames eingetragen.' : online() ? 'Wird in KahloGames eingetragen …' : 'Offline gespielt: Das Ergebnis wird übertragen, sobald du wieder Internet hast.') + '</span> ' + (r.daily === todayStr() ? 'Morgen um 6 Uhr gibt es ein neues Wort.' : '') + '</p></div>' +
-        '<div class="row">' + ((r.rows || []).length ? '<button class="btn" data-a="share">Teilen</button>' : '') + '<button class="btn pri" data-a="home">Startseite</button></div>';
+        '<div class="row">' + ((r.rows || []).length ? '<button class="btn" data-a="share">Teilen</button>' : '') + '<button class="btn pri" data-a="home">Startseite</button></div>' + kgBack('wordle');
     } else if (M.k === 'wrules' || M.k === 'rules') {
       h = (M.k === 'rules' ? '<h2>Zwei Quizze am Tag</h2><ul class="rules"><li>Jeden Morgen um 6 Uhr gibt es zwei neue Quizze: 10 Fragen zu den Nachrichten der letzten Tage und 10 Fragen zum Allgemeinwissen. Alle bekommen dieselben Fragen in derselben Reihenfolge.</li><li>Keine Frage kommt an einem anderen Tag noch einmal.</li><li>Pro Frage vier Antworten, eine stimmt. Nach jeder Antwort gibt es eine kurze Erklärung.</li><li>Gewertet werden die richtigen Antworten. Bei Gleichstand gewinnt, wer weniger Zeit gebraucht hat. Die Zeit läuft nur, solange eine Frage offen ist.</li><li>Jedes Quiz wird je Tag getrennt gewertet.</li></ul>' : '') +
         '<h2>Wordle des Tages</h2><ul class="rules"><li>Errate das Wort mit fünf Buchstaben in höchstens sechs Versuchen. Jeder Versuch muss ein echtes Wort sein.</li><li><span class="swatches"><i style="background:var(--w-green)"></i></span> Buchstabe stimmt und steht an der richtigen Stelle.</li><li><span class="swatches"><i style="background:var(--w-yellow)"></i></span> Buchstabe kommt vor, aber an anderer Stelle.</li><li><span class="swatches"><i style="background:var(--w-grey)"></i></span> Buchstabe kommt nicht (mehr) vor.</li><li>Kommt ein Buchstabe mehrmals im Wort vor, ist seine Taste geteilt, sobald du ihn einmal eingegeben hast: ein Teil pro Vorkommen, grün für jede schon gefundene Stelle, gelb für jede noch offene (gilt ab dem 4. Dezember 2026).</li><li>Tippe auf ein Feld der aktuellen Zeile, um dort einen Buchstaben einzutragen oder zu ändern. Die Eingabe springt danach zum nächsten freien Feld.</li><li>Seit dem 2. Dezember 2026 kommen keine Umlaute mehr vor, die Tastatur hat deshalb kein Ä, Ö und Ü (beim Nachspielen älterer Tage sind sie noch da). ß gibt es nicht, dafür steht ss.</li><li>Wenigste Versuche gewinnt den Tag, bei Gleichstand die schnellere Zeit (ab dem ersten Buchstaben).</li></ul>' +

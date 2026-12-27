@@ -187,6 +187,9 @@ button { cursor: pointer; }
 .rules { margin: 0 0 8px; padding-left: 20px; } .rules li { margin-bottom: 6px; }
 .swatches { display: inline-flex; gap: 4px; vertical-align: middle; } .swatches i { width: 18px; height: 18px; border-radius: 4px; display: inline-block; }
 
+/* Zurück zur Punkteverwaltung */
+.kgback { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--accent-d, var(--ink)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.kgback svg { width: 18px; height: 18px; }
 /* Sperre */
 #gate { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; z-index: 60; background: var(--paper); }
 #gate form { width: min(380px, 100%); text-align: center; }
@@ -207,11 +210,12 @@ button { cursor: pointer; }
     <input id="gatePw" type="password" placeholder="Passwort" autocomplete="current-password" required>
     <button class="btn pri" id="gateBtn" type="submit">Entsperren</button>
     <p class="err" id="gateErr" hidden></p>
+    <a class="kgback" href="https://liviuweb.github.io/kahlogames/">Zur Punkteverwaltung</a>
   </form>
 </div>
 <noscript>Diese Seite braucht JavaScript.</noscript>
 <script src="woerter.js?v=1"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 <script>
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
